@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "387449002729-9paor5slccr28g171583llg31kpr1iif.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "co.mascoti.mascoti",
+            "certificate_hash": "fcb10bb190ec3aca3e3c47bd9973e594baab591b"
+          }
+        },
+        {
           "client_id": "387449002729-b5e73la1eoahfa9ctmap41d52tcdodh0.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
