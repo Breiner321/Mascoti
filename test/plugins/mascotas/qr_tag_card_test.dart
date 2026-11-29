@@ -139,7 +139,11 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Compartir imagen'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // toImage() tarda tiempo real: con toda la suite en paralelo, 300 ms
+      // fijos a veces no alcanzaban. Se espera hasta 5 s a que se comparta.
+      for (var i = 0; i < 50 && shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
     });
     await tester.pumpAndSettle();
     expect(shared, ['placa_luna.png']);
