@@ -6,6 +6,7 @@ import 'package:mascoti/core/auth/auth_providers.dart';
 import 'package:mascoti/core/auth/domain/app_user.dart';
 import 'package:mascoti/core/data/shop_providers.dart';
 import 'package:mascoti/core/domain/cart_item.dart';
+import 'package:mascoti/core/kernel/mascoti_plugin.dart';
 import 'package:mascoti/core/kernel/plugin_registry.dart';
 import 'package:mascoti/core/theme/app_theme.dart';
 import 'package:mascoti/core/widgets/app_shell.dart';
@@ -76,6 +77,45 @@ void main() {
     // El logo sigue anunciándose aunque se vea solo la huella.
     expect(find.bySemanticsLabel('Mascoti'), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('clínica con 6 pestañas en teléfono angosto: cada etiqueta en una línea',
+      (tester) async {
+    // Error del APK 1.0.0: "Solicitudes" se partía en dos líneas y su ícono
+    // quedaba más arriba que los demás.
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    useLargeText(tester, scale: 1.3);
+    const labels = ['Agenda', 'Pacientes', 'Solicitudes', 'Servicios', 'Inventario', 'Mensajes'];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(clinic),
+          cartProvider.overrideWith((ref) => Stream.value(const <CartItem>[])),
+          pluginRegistryProvider.overrideWithValue(PluginRegistry([
+            FakePlugin('clinica', roles: {UserRole.clinica}, tabs: [
+              for (var i = 0; i < labels.length; i++)
+                PluginDestination(label: labels[i], icon: Icons.circle, path: '/t$i', order: i),
+            ]),
+          ])),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AppShell(location: '/t0', child: SizedBox()),
+        ),
+      ),
+    );
+
+    expectNoOverflow(tester);
+    final oneLine = tester.getSize(find.text('Agenda')).height;
+    final iconY = tester.getCenter(find.byIcon(Icons.circle).first).dy;
+    for (final label in labels) {
+      expect(tester.getSize(find.text(label)).height, oneLine, reason: label);
+    }
+    for (final icon in tester.widgetList(find.byIcon(Icons.circle))) {
+      expect(tester.getCenter(find.byWidget(icon)).dy, iconY);
+    }
   });
 
   testWidgets('sin tienda ni sos no hay carrito ni SOS', (tester) async {
