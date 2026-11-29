@@ -40,8 +40,25 @@ class OrderDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderProvider(orderId));
-    Widget scaffold(Widget body) =>
-        Scaffold(appBar: AppBar(title: const Text('Mi pedido')), body: body);
+    // "Ver mi pedido", el regreso de la pasarela y las notificaciones abren
+    // el pedido con go(): queda solo en la pila y "atrás" no tenía a dónde
+    // volver. En ese caso, atrás (el de la barra y el del sistema) lleva a
+    // "Mis pedidos".
+    final canPop = context.canPop();
+    void toOrders() => context.go(TiendaRoutes.ownerOrders);
+    Widget scaffold(Widget body) => PopScope(
+          canPop: canPop,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) toOrders();
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Mi pedido'),
+              leading: canPop ? null : BackButton(onPressed: toOrders),
+            ),
+            body: body,
+          ),
+        );
     return switch (order) {
       AsyncValue(value: final ShopOrder o) => scaffold(_OrderBody(order: o)),
       AsyncData() => scaffold(const ShopMessage(

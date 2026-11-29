@@ -73,6 +73,7 @@ void main() {
       GoRoute(path: '/tienda/producto/:id', builder: (_, s) => Text('producto ${s.pathParameters['id']}')),
       GoRoute(path: '/tienda/carrito', builder: (_, __) => const Text('carrito')),
       GoRoute(path: '/tienda/checkout', builder: (_, __) => const Text('checkout')),
+      GoRoute(path: '/tienda/pedidos', builder: (_, __) => const Text('mis pedidos')),
       GoRoute(path: '/tienda/pedidos/:id/pagar', builder: (_, s) => Text('pagar ${s.pathParameters['id']}')),
     ]);
     await tester.pumpWidget(ProviderScope(
@@ -337,6 +338,20 @@ void main() {
       await tester.tap(find.text('Intentar de nuevo'));
       await tester.pumpAndSettle();
       expect(find.text('carrito'), findsOneWidget);
+    });
+
+    testWidgets('abierto con "Ver mi pedido" o una notificación: atrás lleva a Mis pedidos',
+        (tester) async {
+      // Error del APK 1.0.0: el pedido se abre con go() y queda solo en la
+      // pila; el botón atrás del sistema no hacía nada útil.
+      await pump(tester, const OrderDetailPage(orderId: 'o1'), overrides: [
+        orderProvider('o1').overrideWith((ref) => Stream.value(order(OrderStatus.pagado))),
+      ]);
+      expect(find.byType(BackButton), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('mis pedidos'), findsOneWidget);
     });
 
     testWidgets('pendiente con pago de prueba: "Ir a pagar"', (tester) async {
