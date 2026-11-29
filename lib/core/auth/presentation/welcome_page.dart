@@ -60,7 +60,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                   child: Column(
                     children: [
                       const Spacer(),
-                      const BrandLogo.mark(),
+                      const BrandLogo.full(),
                       const SizedBox(height: 28),
                       Text(
                         'Te damos la bienvenida',

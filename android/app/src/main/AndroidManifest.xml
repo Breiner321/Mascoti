@@ -6,7 +6,7 @@
     <!-- RF-13: notificaciones push (Android 13+ pide el permiso al usuario). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
-        android:label="mascoti"
+        android:label="Mascoti"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

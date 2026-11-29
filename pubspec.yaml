@@ -1,7 +1,7 @@
 name: mascoti
 description: "Mascoti: app veterinaria (Flutter + Firebase, arquitectura microkernel)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.5.0
@@ -42,6 +42,7 @@ dev_dependencies:
   fake_async: ^1.3.3
   fake_cloud_firestore: ^4.3.0
   firebase_auth_mocks: ^0.15.2
+  flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
@@ -49,3 +50,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo/
+
+# Ícono de la app (solo Android): símbolo del logo (assets/logo/logo_simbolo.png)
+# sobre fondo blanco.
+# Regenerar con: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icono.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/icono_frente.png"
+  min_sdk_android: 21
