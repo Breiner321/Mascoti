@@ -149,6 +149,23 @@ describe.skipIf(!conEmulador)("firestore.rules", () => {
     await assertFails(updateDoc(doc(vet, "users/ana"), { nombre: "Otro Nombre" }));
   });
 
+  it("Cambio 9: el dueño guarda su ciudad {nombre, lat, lng} y la puede quitar", async () => {
+    const ana = env.authenticatedContext("ana").firestore();
+    const medellin = { nombre: "Medellín, Antioquia, Colombia", lat: 6.2442, lng: -75.5812 };
+    await assertSucceeds(updateDoc(doc(ana, "users/ana"), { ciudad: medellin }));
+    await assertSucceeds(updateDoc(doc(ana, "users/ana"), { ciudad: deleteField() }));
+    for (const mala of [
+      "Medellín",
+      { nombre: "M", lat: 6, lng: -75 },
+      { nombre: "Medellín", lat: 95, lng: -75 },
+      { nombre: "Medellín", lat: 6, lng: -190 },
+      { nombre: "Medellín", lat: "6", lng: -75 },
+      { ...medellin, extra: true },
+    ]) {
+      await assertFails(updateDoc(doc(ana, "users/ana"), { ciudad: mala }));
+    }
+  });
+
   it("el dueño marca el onboarding como visto (RF-01 paso 14)", async () => {
     const ana = env.authenticatedContext("ana").firestore();
     const vet = env.authenticatedContext("vet").firestore();
