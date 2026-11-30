@@ -58,6 +58,14 @@ final nearbyShopClinicsProvider =
   };
 });
 
+/// Cambio 9: aliadas a 10 km del centro de la ciudad del perfil (sin pedir
+/// la ubicación). null si el dueño no tiene ciudad.
+final cityShopClinicsProvider = Provider.autoDispose<AsyncValue<List<NearbyClinic>>?>((ref) {
+  final city = ref.watch(currentUserProvider.select((u) => u?.ciudad));
+  if (city == null) return null;
+  return ref.watch(nearbyClinicsProvider(NearbyQuery(lat: city.lat, lng: city.lng)));
+});
+
 /// Clínica cuyo catálogo se está viendo. null = aún no elige (se usa la del
 /// carrito o la primera de "Tus clínicas").
 final selectedShopClinicProvider =

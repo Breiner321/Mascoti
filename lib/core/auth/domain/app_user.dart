@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../places/place_address.dart';
+
 enum UserRole {
   dueno('Dueño de Mascota'),
   clinica('Clínica Veterinaria');
@@ -35,6 +37,7 @@ class AppUser {
     this.onboardingVisto = false,
     this.nombre,
     this.telefono,
+    this.ciudad,
   });
 
   factory AppUser.fromMap(String uid, Map<String, dynamic> map) {
@@ -55,8 +58,22 @@ class AppUser {
       onboardingVisto: map['onboardingVisto'] == true,
       nombre: _nonEmpty(map['nombre']),
       telefono: _nonEmpty(map['telefono']),
+      ciudad: cityFromMap(map['ciudad']),
     );
   }
+
+  /// `users.ciudad` = `{nombre, lat, lng}`; cualquier otra cosa es null.
+  static PlaceAddress? cityFromMap(Object? value) {
+    if (value is! Map) return null;
+    final nombre = _nonEmpty(value['nombre']);
+    final lat = value['lat'];
+    final lng = value['lng'];
+    if (nombre == null || lat is! num || lng is! num) return null;
+    return PlaceAddress(direccion: nombre, lat: lat.toDouble(), lng: lng.toDouble());
+  }
+
+  static Map<String, dynamic> cityToMap(PlaceAddress city) =>
+      {'nombre': city.direccion.trim(), 'lat': city.lat, 'lng': city.lng};
 
   static String? _nonEmpty(Object? value) {
     final text = value is String ? value.trim() : '';
@@ -87,6 +104,10 @@ class AppUser {
 
   /// Teléfono de 10 dígitos del dueño.
   final String? telefono;
+
+  /// Ciudad del dueño (Cambio 9, opcional): sin la ubicación del teléfono,
+  /// el mapa y la tienda buscan alrededor de ella.
+  final PlaceAddress? ciudad;
 
   /// ÚNICA fuente del nombre de una persona en la app: `nombre` → nombre de
   /// Google → "Usuario". Nunca el correo. Para una clínica, el nombre que se

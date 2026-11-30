@@ -19,11 +19,21 @@ class AddressAutocompleteField extends ConsumerStatefulWidget {
     this.label = 'Dirección',
     this.onChanged,
     this.enabled = true,
+    this.initialValue,
+    this.isRequired = true,
+    this.hintText = 'Busca y escoge tu dirección',
   });
 
   final String label;
   final ValueChanged<PlaceAddress?>? onChanged;
   final bool enabled;
+
+  /// Lugar ya guardado (p. ej. la ciudad del perfil).
+  final PlaceAddress? initialValue;
+
+  /// Opcional: vacío es válido; texto sin escoger de la lista, no.
+  final bool isRequired;
+  final String hintText;
 
   static const invalidMessage = 'Selecciona una dirección válida de la lista';
   static const debounce = Duration(milliseconds: 400);
@@ -38,7 +48,7 @@ enum _Status { idle, searching, results, empty, error, resolving }
 class _AddressAutocompleteFieldState
     extends ConsumerState<AddressAutocompleteField> {
   final _fieldKey = GlobalKey<FormFieldState<PlaceAddress>>();
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initialValue?.direccion ?? '');
   Timer? _debounce;
 
   _Status _status = _Status.idle;
@@ -136,8 +146,11 @@ class _AddressAutocompleteFieldState
   Widget build(BuildContext context) {
     return FormField<PlaceAddress>(
       key: _fieldKey,
-      validator: (value) =>
-          value == null ? AddressAutocompleteField.invalidMessage : null,
+      initialValue: widget.initialValue,
+      validator: (value) => value != null ||
+              (!widget.isRequired && _controller.text.trim().isEmpty)
+          ? null
+          : AddressAutocompleteField.invalidMessage,
       builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -148,7 +161,7 @@ class _AddressAutocompleteFieldState
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               labelText: widget.label,
-              hintText: 'Busca y escoge tu dirección',
+              hintText: widget.hintText,
               prefixIcon: const Icon(Icons.location_on_outlined),
               suffixIcon: field.value != null
                   ? Icon(Icons.check_circle, color: AppColors.success)
