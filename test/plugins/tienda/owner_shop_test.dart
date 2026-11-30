@@ -148,6 +148,22 @@ void main() {
       expect(find.text('Pelota de goma se agregó al carrito'), findsOneWidget);
     });
 
+    testWidgets('el aviso "se agregó al carrito" se cierra solo y no tapa los siguientes',
+        (tester) async {
+      // Error del APK 1.0.0: un SnackBar con acción ("Ver carrito") no se
+      // cerraba nunca (persist); los avisos siguientes quedaban en cola y
+      // aparecían después en otras pantallas (p. ej. en Principal).
+      when(() => shop.addToCart('ana', any(), 1, replaceOtherClinic: false)).thenAnswer((_) async {});
+      await pump(tester, const StorePage(), overrides: catalog());
+      await tester.tap(find.byTooltip('Agregar Pelota de goma al carrito'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pelota de goma se agregó al carrito'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Pelota de goma se agregó al carrito'), findsNothing);
+    });
+
     testWidgets('sin clínicas conocidas pide elegir una', (tester) async {
       await pump(tester, const StorePage(), visited: const {}, overrides: [
         cartProvider.overrideWith((ref) => Stream.value(const [])),

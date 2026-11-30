@@ -61,6 +61,10 @@ class _BookingConfirmPageState extends ConsumerState<BookingConfirmPage> {
       setState(() => _sending = false);
       messenger.showSnackBar(SnackBar(
         content: Text(e.message),
+        // Con acción, un SnackBar no se cierra solo (persist) y los avisos
+        // siguientes quedaban en cola, apareciendo en otras pantallas.
+        persist: false,
+        duration: const Duration(seconds: 8),
         action: e.canRetry ? SnackBarAction(label: 'Reintentar', onPressed: _submit) : null,
       ));
     } catch (_) {
@@ -70,6 +74,10 @@ class _BookingConfirmPageState extends ConsumerState<BookingConfirmPage> {
       setState(() => _sending = false);
       messenger.showSnackBar(SnackBar(
         content: const Text('No se pudo solicitar la cita. Intenta de nuevo.'),
+        // Con acción, un SnackBar no se cierra solo (persist) y los avisos
+        // siguientes quedaban en cola, apareciendo en otras pantallas.
+        persist: false,
+        duration: const Duration(seconds: 8),
         action: SnackBarAction(label: 'Reintentar', onPressed: _submit),
       ));
     }

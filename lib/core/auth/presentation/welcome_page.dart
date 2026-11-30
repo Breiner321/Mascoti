@@ -38,6 +38,10 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
+        // Con acción, un SnackBar no se cierra solo (persist) y los avisos
+        // siguientes quedaban en cola, apareciendo en otras pantallas.
+        persist: false,
+        duration: const Duration(seconds: 8),
         action: retry ? SnackBarAction(label: 'Reintentar', onPressed: _continueWithGoogle) : null,
       ),
     );

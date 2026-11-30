@@ -98,6 +98,10 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(text),
+        // Con acción, un SnackBar no se cierra solo (persist) y los avisos
+        // siguientes quedaban en cola, apareciendo en otras pantallas.
+        persist: false,
+        duration: const Duration(seconds: 8),
         action: retry ? SnackBarAction(label: 'Reintentar', onPressed: _submit) : null,
       ),
     );
