@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_palette.dart';
+import '../theme/app_theme.dart';
 
-/// Logo de Mascoti (perro y gato con corazón): `assets/logo/`.
+/// Logo de Mascoti (perro y gato con corazón): `assets/logo/`, con fondo
+/// transparente.
 /// - [BrandLogo.full]: logo completo con "MASCOTI · Tu Veterinario Digital"
-///   (bienvenida).
-/// - [BrandLogo.mark]: solo el símbolo, en un cuadro (encabezado angosto).
+///   (bienvenida). En modo oscuro usa la versión con el contorno y el texto
+///   en lila claro, para que se lean sobre el fondo oscuro.
+/// - [BrandLogo.mark]: solo el símbolo (encabezado angosto).
 /// - [BrandLogo.wordmark]: símbolo y "Mascoti" (encabezado).
-///
-/// El logo está hecho para fondo blanco: va siempre sobre blanco, también en
-/// modo oscuro y alto contraste (igual que la placa QR).
 class BrandLogo extends StatelessWidget {
   const BrandLogo.mark({super.key, this.size = 96}) : _kind = _Kind.mark;
 
@@ -19,61 +18,48 @@ class BrandLogo extends StatelessWidget {
 
   static const symbolAsset = 'assets/logo/logo_simbolo.png';
   static const fullAsset = 'assets/logo/logo_completo.png';
-
-  static const _palette = AppPalette.light;
+  static const fullDarkAsset = 'assets/logo/logo_completo_oscuro.png';
 
   final double size;
   final _Kind _kind;
 
   @override
   Widget build(BuildContext context) {
+    // Paleta activa (modo oscuro u oscuro de alto contraste).
+    final dark = AppColors.palette.isDark;
     return switch (_kind) {
       _Kind.full => Semantics(
           label: 'Mascoti, Tu Veterinario Digital',
           image: true,
-          child: Container(
+          child: SizedBox(
             width: size,
-            padding: EdgeInsets.all(size * 0.08),
-            decoration: BoxDecoration(
-              color: _palette.surface,
-              borderRadius: BorderRadius.circular(size / 8),
-            ),
-            child: Image.asset(fullAsset, excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+            child: Image.asset(dark ? fullDarkAsset : fullAsset,
+                excludeFromSemantics: true, filterQuality: FilterQuality.medium),
           ),
         ),
       _Kind.mark => Semantics(
           label: 'Mascoti',
           image: true,
-          child: Container(
-            width: size,
-            height: size,
-            padding: EdgeInsets.all(size * 0.12),
-            decoration: BoxDecoration(
-              color: _palette.surface,
-              borderRadius: BorderRadius.circular(size / 4),
-            ),
-            child: Image.asset(symbolAsset, excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+          child: SizedBox.square(
+            dimension: size,
+            child: Image.asset(symbolAsset,
+                excludeFromSemantics: true, filterQuality: FilterQuality.medium),
           ),
         ),
-      _Kind.wordmark => Container(
+      _Kind.wordmark => SizedBox(
           height: size,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: _palette.surface,
-            borderRadius: BorderRadius.circular(10),
-          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(symbolAsset,
-                  height: 26, excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+                  height: size, excludeFromSemantics: true, filterQuality: FilterQuality.medium),
               const SizedBox(width: 6),
               Text(
                 'Mascoti',
                 style: TextStyle(
-                  color: _palette.primary,
+                  color: AppColors.onPrimary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: 18,
                 ),
               ),
             ],
