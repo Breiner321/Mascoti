@@ -11,6 +11,7 @@ import {
   FILAS_PAGINA_1,
   FILAS_PAGINA_2,
   filasVacunas,
+  REGISTRADA_POR_DUENO,
   generarCarnet,
   type LibPdf,
   type ModeloCarnet,
@@ -43,6 +44,7 @@ class BaseFalsa implements BaseDatos {
   constructor(
     private docs: Record<string, Record<string, unknown>>,
     private registros: Record<string, unknown>[] = [],
+    private propias: Record<string, unknown>[] = [],
   ) {}
 
   async leer(ruta: string): Promise<DocumentoLeido | null> {
@@ -52,7 +54,8 @@ class BaseFalsa implements BaseDatos {
 
   async consultar(consulta: Consulta): Promise<DocumentoLeido[]> {
     this.consultas.push(consulta);
-    return this.registros.map((datos, i) => ({ id: `r${i}`, ruta: `r${i}`, datos, updateTime: "t" }));
+    const lista = consulta.coleccion === "vacunasDueno" ? this.propias : this.registros;
+    return lista.map((datos, i) => ({ id: `r${i}`, ruta: `r${i}`, datos, updateTime: "t" }));
   }
 
   async commit(escrituras: Escritura[]): Promise<"ok"> {
@@ -61,7 +64,11 @@ class BaseFalsa implements BaseDatos {
   }
 }
 
-function preparar(registros: Record<string, unknown>[] = [], mascota: Record<string, unknown> = {}) {
+function preparar(
+  registros: Record<string, unknown>[] = [],
+  mascota: Record<string, unknown> = {},
+  propias: Record<string, unknown>[] = [],
+) {
   const db = new BaseFalsa(
     {
       "users/ana": { role: "dueno", estado: "activo" },
@@ -79,6 +86,7 @@ function preparar(registros: Record<string, unknown>[] = [], mascota: Record<str
       },
     },
     registros,
+    propias,
   );
   const subidos: { path: string; bytes: Uint8Array }[] = [];
   const deps: DependenciasCarnet = {
@@ -249,6 +257,17 @@ describe("generar-carnet: PDF", () => {
     expect(r.paginas).toBe(2);
     expect(r.vacunasOmitidas).toBe(0);
   });
+
+  it("cuenta también las vacunas que registró el dueño", async () => {
+    const { deps, db } = preparar(
+      [{ clinicNombre: "Vet Norte", vacunas: [vacuna("Rabia", "2026-01-10")] }],
+      {},
+      [{ nombre: "Moquillo", fechaAplicacion: dia("2025-05-01") }],
+    );
+    const r = await generarCarnet(deps, "Bearer ana", { petId: "p1" });
+    expect(db.consultas.map((c) => c.coleccion).sort()).toEqual(["medicalRecords", "vacunasDueno"]);
+    expect(r.vacunas).toBe(2);
+  });
 });
 
 describe("carnet: orden y formato", () => {
@@ -262,6 +281,19 @@ describe("carnet: orden y formato", () => {
     expect(filas.map((f) => f.vacuna)).toEqual(["Moquillo", "Parvovirus", "Leptospira", "Rabia"]);
     expect(filas.map((f) => f.clinica)).toEqual(["Vet Sur", "Vet Norte", "Vet Norte", "Vet Sur"]);
     expect(filas[0].proximaDosis).toBeNull();
+  });
+
+  it("incluye las vacunas que registró el dueño (Cambio 8), sin lote", () => {
+    const filas = filasVacunas(
+      [{ clinicNombre: "Vet Sur", vacunas: [vacuna("Rabia", "2026-06-01")] }],
+      [
+        { nombre: "Moquillo", fechaAplicacion: dia("2025-03-01"), fechaProximaDosis: dia("2026-03-01") },
+        { nombre: "Sin fecha" },
+      ],
+    );
+    expect(filas.map((f) => f.vacuna)).toEqual(["Moquillo", "Rabia"]);
+    expect(filas[0]).toMatchObject({ lote: "—", clinica: REGISTRADA_POR_DUENO });
+    expect(filas[0].proximaDosis).toEqual(dia("2026-03-01"));
   });
 
   it("fechas y ruta en hora de Colombia", () => {
