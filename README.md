@@ -4,6 +4,21 @@ App veterinaria móvil (APK Android) con **arquitectura microkernel** para la ge
 
 **Stack:** Flutter (Dart) · Riverpod · go_router · Firebase (Auth con Google, Firestore, Cloud Messaging) · Supabase (Storage, Edge Functions en TypeScript) · OpenStreetMap.
 
+## Instalar el APK (versión 1.0.0)
+
+1. Descarga `mascoti.apk` del Release **v1.0.0** del repositorio en GitHub (Releases → v1.0.0 → Assets).
+2. En el celular Android (7.0 o superior) abre el archivo y permite **"Instalar apps desconocidas"** para el navegador o el administrador de archivos cuando lo pida.
+3. Si tenías una versión anterior instalada con otra firma (por ejemplo, una de desarrollo), desinstálala primero.
+4. Abre Mascoti e inicia sesión con Google.
+
+Desde un computador, con el celular conectado por USB y la depuración USB activada:
+
+```powershell
+adb install -r mascoti.apk
+```
+
+Para generarlo: `flutter build apk --release --dart-define-from-file=env/dev.json` (requiere `env/dev.json` y `android/key.properties` con la llave de release, que no están en git). El resultado queda en `build/app/outputs/flutter-apk/app-release.apk`.
+
 ## Documentación
 
 | Documento | Contenido |

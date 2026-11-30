@@ -52,6 +52,33 @@ Cada persona trabaja con **su propia sesión de Claude Code en su propia rama**.
 4. **RF-16:** adjuntos solo como archivo nuevo, sin "Adjuntar desde historial".
 5. **RF-18:** solo carnet de vacunación, sin certificado de viaje.
 
+## Estado final — versión 1.0.0 (30 de noviembre de 2026)
+
+APK de entrega: `entrega/mascoti.apk` (versión 1.0.0+1, firmado con la llave de release; se publica como Release `v1.0.0` de GitHub, no en git). Al cerrar: `flutter analyze` 0 issues, `flutter test` 927 pruebas, `functions` 329 pruebas (con emulador) y `deno check` en verde.
+
+| RF | Estado en la 1.0.0 | Notas |
+|---|---|---|
+| RF-01 Registro con Google | ✅ | dueño y clínica; dirección con OpenStreetMap; onboarding del dueño |
+| RF-02 Inicio de sesión | ✅ | errores en español, cuenta suspendida |
+| RF-03 Cerrar sesión | ✅ | borra el token de notificaciones del dispositivo |
+| RF-04 Perfil de atención | ✅ | especies, emergencias, horario (Cambio 2) |
+| RF-05 Servicios | ✅ | |
+| RF-06 Agenda | ✅ | disponibilidad automática y excepciones con festivos (Cambio 2) |
+| RF-07 Inventario | ✅ | |
+| RF-08 Historial médico | ✅ | + el dueño registra vacunas propias con recordatorio (Cambio 8) |
+| RF-09 Mapa | ✅ | aliados y veterinarias de OSM (Cambio 4); sin ubicación usa la ciudad del perfil (Cambio 9) |
+| RF-10 SOS | ✅ | sin la cuenta regresiva de 3 s del RF |
+| RF-11 Asistente virtual | ⛔ | fuera de la 1.0 (Cambio 6) |
+| RF-12 Tienda y pagos | ✅ | pagos **simulados**; sin reembolsos reales (Cambio 5) |
+| RF-13 Notificaciones | ✅ | citas, chat, pedidos y vacunas (también las del dueño) |
+| RF-14 Citas | ✅ | |
+| RF-15 Chat | ✅ | |
+| RF-16 Adjuntos del chat | ✅ | |
+| RF-17 Placa QR | ✅ | página pública en Firebase Hosting |
+| RF-18 Carnet PDF | ✅ parcial | solo el carnet de vacunas (incluye las del dueño); el certificado de viaje queda fuera (Cambio 7) |
+
+Limitaciones conocidas: ver el final de [pruebas-finales.md](pruebas-finales.md).
+
 ## Avance
 
 | RF | Estado | PR |
@@ -89,3 +116,8 @@ Detalle en [cambios-alcance.md](cambios-alcance.md).
 | 2 | Disponibilidad automática según el horario | ✅ | `horarioSemanal` + `reservas` + `excepciones`; `Availability` (Dart) = `disponibilidad.ts` con casos compartidos; `citas/solicitar` aparta todas las franjas del servicio; agenda de excepciones con festivos; aviso de citas fuera del horario; `npm run migrar-horario` |
 | 3 | Accesibilidad y modo oscuro | ✅ | 4 paletas AA (claro = mockups, oscuro, alto contraste), Perfil → Accesibilidad, lector de pantalla, 48 dp, texto al 200 %, sin depender del color, reducir animaciones; verificadores de Flutter en las pantallas principales; `docs/accesibilidad.md` |
 | 4 | Mapa con todas las veterinarias | ✅ | Edge Function `veterinarias-cercanas` (Overpass/OSM, caché de 24 h por cuadro y 60 consultas/h por usuario en Postgres); aliados vs. otras veterinarias con marcador, leyenda y distintivo; "Solo aliados"; recarga al mover el mapa; sin duplicados (`osmId` o < 50 m + nombre); `npm run vincular-osm` |
+| 5 | Pagos con Wompi Sandbox | ✅ | pasarela simulada activa (`PASARELA_PAGO`), base lista para Wompi; sin reembolsos reales |
+| 6 | Asistente virtual (RF-11) fuera de la 1.0 | ⛔ | |
+| 7 | Certificado de viaje (RF-18) fuera de alcance | ✅ | solo el carnet de vacunas |
+| 8 | El dueño registra vacunas | ✅ | pestaña "Vacunas", `pets/{petId}/vacunasDueno`, recordatorio `vacunasProgramadas/dueno_{id}`, en el carnet PDF |
+| 9 | Ciudad en el perfil | ✅ | `users.ciudad`; mapa y tienda ("En tu ciudad") sin ubicación |
