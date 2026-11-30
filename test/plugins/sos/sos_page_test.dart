@@ -153,6 +153,45 @@ void main() {
     expect(fake.settings, [true]);
   });
 
+  testWidgets('permiso negado: al cerrarse el diálogo del permiso no vuelve a pedirlo en bucle',
+      (tester) async {
+    // Error del APK 1.0.0: el diálogo de Android pausa y reanuda la app; al
+    // reanudar se pedía la ubicación otra vez (otro diálogo) y la pantalla
+    // alternaba entre "Buscando tu ubicación…" y "Sin tu ubicación".
+    final fake = await pumpPage(tester, location: const LocationDenied());
+    expect(fake.requests, 1);
+
+    for (var i = 0; i < 3; i++) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+    expect(fake.requests, 1);
+    expect(find.text(SosPage.noLocation), findsOneWidget);
+    expect(find.text(SosPage.searchingLocation), findsNothing);
+  });
+
+  testWidgets('al volver de los ajustes del teléfono sí revisa otra vez la ubicación',
+      (tester) async {
+    final fake = await pumpPage(tester, location: const LocationDenied(permanently: true));
+    await tester.tap(find.text(SosPage.enableLocation));
+    await tester.pumpAndSettle();
+    expect(fake.settings, [true]);
+
+    fake.result = _medellin;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(SosPage.noLocation), findsNothing);
+
+    // Después de eso, reanudar no vuelve a pedirla.
+    final requests = fake.requests;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(fake.requests, requests);
+  });
+
   testWidgets('con ubicación: aliadas con emergencias primero, luego OSM 24 h, luego las demás',
       (tester) async {
     await pumpPage(
