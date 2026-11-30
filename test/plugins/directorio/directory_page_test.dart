@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mascoti/core/auth/auth_providers.dart';
 import 'package:mascoti/core/auth/domain/app_user.dart';
 import 'package:mascoti/core/data/clinics_geo_providers.dart';
 import 'package:mascoti/core/data/clinics_geo_repository.dart';
@@ -12,6 +13,7 @@ import 'package:mascoti/core/domain/clinic.dart';
 import 'package:mascoti/core/domain/map_vet.dart';
 import 'package:mascoti/core/domain/vet_place.dart';
 import 'package:mascoti/core/kernel/plugin_registry.dart';
+import 'package:mascoti/core/places/place_address.dart';
 import 'package:mascoti/core/places/places_providers.dart';
 import 'package:mascoti/core/theme/app_theme.dart';
 import 'package:mascoti/core/location/location_service.dart';
@@ -90,6 +92,7 @@ void main() {
     List<VetPlace> places = const [],
     VetPlacesFailure? placesError,
     PluginRegistry? registry,
+    AppUser? user,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
@@ -102,6 +105,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentUserProvider.overrideWithValue(user),
           locationServiceProvider.overrideWithValue(fake),
           addressSearchServiceProvider.overrideWithValue(FakeAddressSearch()),
           pluginRegistryProvider.overrideWithValue(
@@ -199,6 +203,48 @@ void main() {
       expect(find.text('Clínica Norte'), findsOneWidget);
       expect(queries.last.lat, bogotaAddress.lat);
       expect(queries.last.lng, bogotaAddress.lng);
+    });
+  });
+
+  group('ciudad del perfil (Cambio 9)', () {
+    const conCiudad = AppUser(
+      uid: 'ana',
+      email: 'ana@example.com',
+      displayName: 'Ana',
+      role: UserRole.dueno,
+      ciudad: PlaceAddress(direccion: 'Medellín, Antioquia, Colombia', lat: 6.2442, lng: -75.5812),
+    );
+
+    testWidgets('sin permiso de ubicación busca alrededor de la ciudad', (tester) async {
+      final location = await pumpPage(
+        tester,
+        location: const LocationDenied(),
+        user: conCiudad,
+        results: (_) => [_nearby('c1', 'Clínica Norte', 1.2)],
+      );
+
+      expect(find.text(DirectoryPage.deniedMessage), findsNothing);
+      expect(find.textContaining('Cerca de: Medellín, Antioquia, Colombia'), findsOneWidget);
+      expect(find.text('Clínica Norte'), findsOneWidget);
+      expect(queries.last.lat, 6.2442);
+      expect(queries.last.lng, -75.5812);
+
+      // "Usar mi ubicación" vuelve a pedir el permiso.
+      await tester.tap(find.text('Usar mi ubicación'));
+      await tester.pumpAndSettle();
+      expect(location.requests, 2);
+    });
+
+    testWidgets('con GPS desactivado también usa la ciudad', (tester) async {
+      await pumpPage(tester, location: const LocationUnavailable(), user: conCiudad);
+      expect(find.textContaining('Cerca de: Medellín'), findsOneWidget);
+      expect(find.text(DirectoryPage.unavailableMessage), findsNothing);
+    });
+
+    testWidgets('con ubicación manda el GPS, no la ciudad', (tester) async {
+      await pumpPage(tester, location: _medellin, user: conCiudad);
+      expect(find.textContaining('Cerca de:'), findsNothing);
+      expect(queries.last.lat, _medellin.lat);
     });
   });
 

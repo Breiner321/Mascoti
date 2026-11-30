@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/auth_providers.dart';
 import '../../../core/data/clinics_geo_providers.dart';
 import '../../../core/data/clinics_geo_repository.dart';
 import '../../../core/data/saved_clinics_store.dart';
@@ -14,6 +15,7 @@ import '../../../core/domain/vet_place.dart';
 import '../../../core/maps/external_links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/location/location_service.dart';
+import '../../../core/places/place_address.dart';
 import '../directorio_routes.dart';
 import '../domain/directory_filters.dart';
 import 'ally_badge.dart';
@@ -68,6 +70,14 @@ class DirectoryPage extends ConsumerWidget {
       );
     } else {
       final locationService = ref.read(locationServiceProvider);
+      // Cambio 9: sin la ubicación del teléfono se busca alrededor de la
+      // ciudad del perfil, si la tiene.
+      final city = ref.watch(currentUserProvider.select((u) => u?.ciudad));
+      Widget cityResults(PlaceAddress c, VoidCallback onUseMyLocation) => _Results(
+            center: SearchCenter(lat: c.lat, lng: c.lng, label: c.direccion),
+            filters: filters,
+            onUseMyLocation: onUseMyLocation,
+          );
       body = switch (location) {
         AsyncData(
           value: LocationFound(:final lat, :final lng, :final accuracyM)
@@ -76,6 +86,12 @@ class DirectoryPage extends ConsumerWidget {
             center: SearchCenter(lat: lat, lng: lng, accuracyM: accuracyM),
             filters: filters,
           ),
+        AsyncData(value: LocationDenied(:final permanently)) when city != null =>
+          cityResults(
+            city,
+            permanently ? () => locationService.openSettings(appSettings: true) : retryLocation,
+          ),
+        AsyncData() || AsyncError() when city != null => cityResults(city, retryLocation),
         AsyncData(value: LocationDenied(:final permanently)) =>
           LocationNeededView(
             message: deniedMessage,

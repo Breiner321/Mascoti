@@ -89,6 +89,15 @@ Inicio de sesión, registro, navegación, notificaciones, reglas de seguridad, E
 - [ ] Carrito con un producto que la clínica agotó → aviso en el carrito y no deja continuar.
 - [ ] Domicilio con dirección vacía o teléfono inválido → no deja pagar.
 
+### 4b. Vacunas del dueño y ciudad (Cambios 8 y 9)
+
+- [ ] Mascota → "Vacunas" → "Agregar vacuna": nombre, fecha pasada, "Cada año" → muestra la próxima dosis y aparece con "Registrada por ti" y su estado.
+- [ ] Sin nombre o sin fecha → mensajes de error, no guarda. Fecha futura no se puede elegir.
+- [ ] Vacuna de hace más de un año que se repite cada año → "Dosis vencida" con ícono.
+- [ ] Tocar una vacuna propia → editar; "Eliminar vacuna" pide confirmación. Las de la clínica ("Aplicada en …") no se editan.
+- [ ] Carnet PDF → incluye las vacunas del dueño ("Registrada por el dueño").
+- [ ] Perfil → "Editar perfil" → Ciudad: buscar y elegir; guardar. Negar la ubicación → el Mapa muestra "Cerca de: <ciudad>"; la Tienda, "En tu ciudad".
+
 ### 5. Placa QR (RF-17)
 
 - [ ] Mascota **sin foto** → Documentos → la tarjeta pide "Agregar foto".
@@ -405,3 +414,7 @@ Ejecutada el 27–28/11 en el emulador y en un celular real (dueño en el emulad
 - **Reembolsos:** la app no devuelve dinero. Si la clínica cancela un pedido pagado, el dueño recibe el aviso de que la clínica lo contactará (Cambio 5). Los pagos son simulados.
 - **Asistente virtual (RF-11):** fuera de la versión 1.0 (Cambio 6).
 - RF-10 sin la cuenta regresiva de 3 s del RF (ver `cambios-alcance.md`).
+- **Certificado de viaje (RF-18):** fuera de alcance; solo se genera el carnet de vacunas, que es informativo (Cambio 7).
+- **Vacunas del dueño (Cambio 8):** las registra el dueño y no las valida una clínica; las clínicas no las ven en la app (sí salen en el carnet que el dueño comparte).
+- **Ciudad del perfil (Cambio 9):** sin la ubicación del teléfono, el mapa busca alrededor del centro de la ciudad, así que las distancias son aproximadas. La búsqueda manual de otra dirección solo aparece si el dueño no tiene ciudad.
+- **Logo:** el ícono de la app va sobre fondo blanco (estándar de Android); dentro de la app el logo es transparente y en modo oscuro usa una versión con el contorno en lila claro.

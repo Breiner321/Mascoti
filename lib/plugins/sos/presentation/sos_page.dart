@@ -43,6 +43,9 @@ class SosPage extends ConsumerStatefulWidget {
 class _SosPageState extends ConsumerState<SosPage> with WidgetsBindingObserver {
   bool _logged = false;
 
+  /// La pantalla mandó al usuario a los ajustes del teléfono.
+  bool _inSettings = false;
+
   @override
   void initState() {
     super.initState();
@@ -69,10 +72,12 @@ class _SosPageState extends ConsumerState<SosPage> with WidgetsBindingObserver {
   }
 
   /// Al volver de los ajustes del teléfono se pide otra vez la ubicación.
+  /// Solo en ese caso: el diálogo del permiso también pausa y reanuda la app,
+  /// y pedirla al reanudar abría otro diálogo, en bucle.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        ref.read(sosLocationProvider).value is! LocationFound) {
+    if (state == AppLifecycleState.resumed && _inSettings) {
+      _inSettings = false;
       ref.invalidate(sosLocationProvider);
     }
   }
@@ -103,11 +108,14 @@ class _SosPageState extends ConsumerState<SosPage> with WidgetsBindingObserver {
   Future<void> _enableLocation(LocationResult? current) async {
     final service = ref.read(locationServiceProvider);
     if (current is LocationDenied && current.permanently) {
+      _inSettings = true;
       await service.openSettings(appSettings: true);
     } else if (current is LocationUnavailable) {
+      _inSettings = true;
       await service.openSettings(appSettings: false);
+    } else {
+      ref.invalidate(sosLocationProvider);
     }
-    ref.invalidate(sosLocationProvider);
   }
 
   Future<void> _open(List<Uri> uris, String error) async {

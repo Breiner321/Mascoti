@@ -7,7 +7,8 @@ import type { UsuarioFirebase } from "./registro.ts";
 
 /**
  * Carnet de vacunas en PDF (RF-18). Solo el dueño de la mascota lo genera:
- * se leen la mascota y TODAS las vacunas de sus medicalRecords, se dibuja el
+ * se leen la mascota, TODAS las vacunas de sus medicalRecords y las que
+ * registró el dueño (vacunasDueno, Cambio 8), se dibuja el
  * PDF con pdf-lib (inyectada: este archivo no tiene dependencias), se guarda
  * en el bucket privado `documentos` y se devuelve un enlace firmado de 15 min.
  * El certificado de viaje quedó fuera de alcance (docs/cambios-alcance.md).
@@ -93,9 +94,28 @@ const texto = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const fecha = (v: unknown): Date | null =>
   v instanceof Date && !Number.isNaN(v.getTime()) ? v : null;
 
-/** Todas las vacunas de los registros, de la más antigua a la más reciente. */
-export function filasVacunas(registros: Record<string, unknown>[]): FilaVacuna[] {
+export const REGISTRADA_POR_DUENO = "Registrada por el dueño";
+
+/**
+ * Todas las vacunas de los registros de las clínicas y las que registró el
+ * dueño ([propias]), de la más antigua a la más reciente.
+ */
+export function filasVacunas(
+  registros: Record<string, unknown>[],
+  propias: Record<string, unknown>[] = [],
+): FilaVacuna[] {
   const filas: FilaVacuna[] = [];
+  for (const p of propias) {
+    const aplicada = fecha(p.fechaAplicacion);
+    if (!aplicada) continue;
+    filas.push({
+      vacuna: texto(p.nombre) || "Vacuna",
+      lote: "—",
+      aplicada,
+      proximaDosis: fecha(p.fechaProximaDosis),
+      clinica: REGISTRADA_POR_DUENO,
+    });
+  }
   for (const registro of registros) {
     const vacunas = Array.isArray(registro.vacunas) ? registro.vacunas : [];
     for (const v of vacunas) {
@@ -424,7 +444,10 @@ export async function generarCarnet(
     throw new ErrorFuncion("permission-denied", "Solo el dueño de la mascota puede generar su carnet.");
   }
 
-  const registros = await deps.db.consultar({ padre: `pets/${petId}`, coleccion: "medicalRecords", filtros: [] });
+  const [registros, propias] = await Promise.all([
+    deps.db.consultar({ padre: `pets/${petId}`, coleccion: "medicalRecords", filtros: [] }),
+    deps.db.consultar({ padre: `pets/${petId}`, coleccion: "vacunasDueno", filtros: [] }),
+  ]);
   const ahora = deps.ahora();
   const modelo: ModeloCarnet = {
     nombre: texto(mascota.nombre),
@@ -432,7 +455,7 @@ export async function generarCarnet(
     raza: texto(mascota.raza),
     fechaNacimiento: fecha(mascota.fechaNacimiento),
     codigoPaciente: texto(mascota.codigoPaciente),
-    vacunas: filasVacunas(registros.map((r) => r.datos)),
+    vacunas: filasVacunas(registros.map((r) => r.datos), propias.map((r) => r.datos)),
     emitido: ahora,
   };
 

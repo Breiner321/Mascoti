@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../places/place_address.dart';
 import '../domain/app_user.dart';
 import '../domain/auth_failure.dart';
 import '../domain/registration.dart';
@@ -160,13 +161,21 @@ class AuthRepository {
   /// "Editar perfil"). Sin red, el cambio queda en la caché local (la app ya
   /// lo muestra) y Firestore lo envía al reconectar. Lanza
   /// [ProfileUpdateFailure] si el servidor lo rechaza.
-  Future<void> updateOwnerProfile({required String nombre, required String telefono}) async {
+  ///
+  /// Con [updateCity] también guarda [ciudad] (Cambio 9); null la quita.
+  Future<void> updateOwnerProfile({
+    required String nombre,
+    required String telefono,
+    bool updateCity = false,
+    PlaceAddress? ciudad,
+  }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) throw const ProfileUpdateFailure('Tu sesión terminó. Inicia sesión de nuevo');
     try {
       await _firestore.collection('users').doc(uid).update({
         'nombre': RegistrationValidators.normalizeName(nombre),
         'telefono': telefono.trim(),
+        if (updateCity) 'ciudad': ciudad == null ? FieldValue.delete() : AppUser.cityToMap(ciudad),
       }).timeout(_timeout);
     } on TimeoutException {
       // Guardado en el teléfono; se sincroniza solo.

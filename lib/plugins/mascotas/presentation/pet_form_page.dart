@@ -386,6 +386,9 @@ void _showPhotoError(
     SnackBar(
       content: const Text('Error al subir la foto'),
       duration: const Duration(seconds: 10),
+      // Con acción, un SnackBar no se cierra solo (persist) y los avisos
+      // siguientes quedaban en cola, apareciendo en otras pantallas.
+      persist: false,
       action: SnackBarAction(
         label: 'Reintentar',
         onPressed: () async {

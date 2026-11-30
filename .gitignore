@@ -43,3 +43,6 @@ Thumbs.db
 # Llaves locales (ver docs/configuracion-inicial.md). Solo se sube el ejemplo.
 env/*.json
 !env/*.example.json
+
+# APK de entrega (se sube como Release de GitHub, no a git)
+entrega/

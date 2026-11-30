@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,19 +47,52 @@ class AppShell extends ConsumerWidget {
       // NavigationBar necesita al menos 2 pestañas.
       bottomNavigationBar: destinations.length < 2
           ? null
-          : NavigationBar(
-              selectedIndex: selected < 0 ? 0 : selected,
-              onDestinationSelected: (i) => context.go(destinations[i].path),
-              destinations: [
-                for (final d in destinations)
-                  NavigationDestination(
-                    icon: _BadgedIcon(icon: d.icon, badge: d.badge),
-                    selectedIcon: _BadgedIcon(icon: d.selectedIcon ?? d.icon, badge: d.badge),
-                    label: d.label,
-                  ),
-              ],
+          : MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: _labelScaler(context, [for (final d in destinations) d.label]),
+              ),
+              child: NavigationBar(
+                selectedIndex: selected < 0 ? 0 : selected,
+                onDestinationSelected: (i) => context.go(destinations[i].path),
+                destinations: [
+                  for (final d in destinations)
+                    NavigationDestination(
+                      icon: _BadgedIcon(icon: d.icon, badge: d.badge),
+                      selectedIcon: _BadgedIcon(icon: d.selectedIcon ?? d.icon, badge: d.badge),
+                      label: d.label,
+                    ),
+                ],
+              ),
             ),
     );
+  }
+
+  /// Tope de NavigationBar para el tamaño de sus etiquetas.
+  static const _maxLabelScale = 1.3;
+
+  /// Con 6 pestañas (clínica) en un teléfono angosto o con letra grande, una
+  /// etiqueta larga ("Solicitudes") se partía en dos líneas y subía su ícono.
+  /// Se reduce el tamaño de las etiquetas solo lo necesario para que todas
+  /// quepan en una línea; si ya caben, no cambia nada.
+  static TextScaler _labelScaler(BuildContext context, List<String> labels) {
+    final media = MediaQuery.of(context);
+    final userScale = media.textScaler.clamp(maxScaleFactor: _maxLabelScale).scale(100) / 100;
+    final style = (Theme.of(context).textTheme.labelMedium ?? const TextStyle())
+        .copyWith(fontWeight: FontWeight.w700);
+    var widest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    // Margen de 4 dp a cada lado de la etiqueta.
+    final perTab = media.size.width / labels.length - 8;
+    if (widest <= 0 || perTab <= 0) return TextScaler.linear(userScale);
+    return TextScaler.linear(math.min(userScale, perTab / widest));
   }
 
   /// Pestaña cuya ruta coincide con la ubicación actual (la más específica).

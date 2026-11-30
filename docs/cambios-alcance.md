@@ -151,3 +151,31 @@ Decisiones de la semana 7 al construir el SOS (no son un cambio de alcance numer
 **Por qué.** Los requisitos de viaje cambian según el destino y la aerolínea, y un certificado oficial requiere la firma de un médico veterinario: Mascoti no puede emitirlo de forma responsable en la última semana. El carnet cubre lo que el dueño más necesita (llevar el historial de vacunas a otra clínica o compartirlo).
 
 **Cómo agregarlo después.** Otra Edge Function (p. ej. `generar-certificado`) que reutilice `_shared/carnet.ts` (lectura de vacunas y dibujo con `pdf-lib`), y una tarjeta más en la pestaña "Documentos".
+
+## Cambio 8 — El dueño registra las vacunas de su mascota
+
+**Qué decía el RF.** RF-08 y RF-18: las vacunas solo las registra una clínica en el historial médico, y el recordatorio de la próxima dosis (RF-13) sale de esos registros.
+
+**Qué cambia.** El dueño también puede registrar vacunas (pedido del equipo en la prueba de humo del 29 de noviembre): personas que llegan a Mascoti con mascotas ya vacunadas, o que vacunan fuera de una clínica aliada, usan la app como control y recordatorio sin depender de una veterinaria.
+- Nueva pestaña **"Vacunas"** en la ficha de la mascota: junta las vacunas del dueño (agregar, corregir, eliminar) con las que aplicaron las clínicas (solo lectura, "Aplicada en …"). Cada una muestra la fecha, la próxima dosis y el estado con ícono y texto: "Al día", "Próxima dosis pronto" (30 días o menos), "Dosis vencida" o "Sin refuerzo".
+- Formulario: nombre (2–80), fecha de aplicación (no futura), "¿Cada cuánto se repite?" (no se repite, cada 1, 2, 3 o 6 meses, cada año, cada 2 o 3 años) y notas (≤ 200). La app calcula la próxima dosis (fecha + meses, sin pasarse del último día del mes).
+- Datos: `pets/{petId}/vacunasDueno/{id}` y, si se repite, `vacunasProgramadas/dueno_{id}` en el mismo lote. La tarea diaria `recordatorios-diarios` ya avisa con esos documentos: **no cambió**.
+- El carnet PDF (`generar-carnet`) incluye estas vacunas con lote "—" y "Registrada por el dueño" en la columna Clínica.
+
+**Seguridad.** Solo el dueño de la mascota lee y escribe `vacunasDueno` (las clínicas no). El recordatorio del dueño debe coincidir con su vacuna después del lote (nombre y próxima dosis), y el dueño no puede tocar los recordatorios que creó una clínica. Pruebas: `functions/test/vacunas_dueno.rules.test.ts`.
+
+**Desplegar:** reglas de Firestore y la Edge Function `generar-carnet`.
+
+## Cambio 9 — Ciudad en el perfil del dueño para el mapa sin ubicación
+
+**Qué decía el RF.** RF-09 centra el mapa en la ubicación del teléfono; sin permiso, el dueño busca una dirección o ciudad a mano cada vez.
+
+**Qué cambia.** En "Editar perfil" el dueño puede guardar su **ciudad** (opcional, con el buscador de direcciones de OpenStreetMap; se puede quitar). Sin la ubicación del teléfono (permiso negado o GPS apagado):
+- El **mapa** busca alrededor de la ciudad y lo dice ("Cerca de: Medellín, …"), con el botón "Usar mi ubicación". Con ubicación, manda el GPS.
+- La **tienda**, al elegir clínica, muestra "En tu ciudad": las aliadas a 10 km del centro de la ciudad, sin pedir la ubicación.
+- "Cómo llegar" sigue disponible: abre la app de mapas del teléfono, que calcula la ruta por su cuenta.
+
+**Datos.** `users/{uid}.ciudad = {nombre, lat, lng}` (antes el campo estaba permitido pero sin uso ni validación). Las reglas validan nombre de 2–160 caracteres y coordenadas en rango, o que no exista.
+
+**Desplegar:** reglas de Firestore.
+

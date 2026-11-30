@@ -21,7 +21,8 @@ Convenciones: nombres de campos en español como en los RF; fechas como `Timesta
 | estado | `'activo' \| 'suspendido'` | solo lo cambia un administrador (Admin SDK). Se cambia con el script `npm run suspender -- <uid> [--reactivar]` (`functions/admin/`), que además deshabilita la cuenta en Firebase Auth y revoca sus sesiones (o la habilita al reactivar). Una cuenta suspendida solo puede leer su propio perfil |
 | clinicId | string? | solo si role = clinica |
 | telefono | string? | 10 dígitos. Obligatorio para el dueño desde el Cambio 1 (registro y "Completa tu perfil") |
-| ciudad, direccion | string? | perfil del dueño (RF-10, RF-12) |
+| ciudad | map? | Cambio 9: `{nombre, lat, lng}` elegida con el buscador en "Editar perfil" (opcional, se puede quitar). Sin la ubicación del teléfono, el mapa (RF-09) y la tienda ("En tu ciudad") buscan alrededor de ella. Reglas: nombre 2–160, lat −90..90, lng −180..180 |
+| direccion | string? | permitido en las reglas; la app no lo usa |
 | onboardingVisto | bool | RF-01 paso 14. `false` al registrarse; el dueño lo pone en `true` al terminar o saltar el onboarding (las reglas solo aceptan un `bool`). Si falta, la app lo trata como `false` |
 | createdAt, lastLoginAt | Timestamp | |
 | estadoActualizadoEn | Timestamp? | lo pone el script de suspensión |
@@ -81,9 +82,18 @@ Subcolección `medicalRecords/{recordId}` — RF-08 (la escribe la **clínica**;
 Subcolección `documentos/{docId}` — RF-18 (*solo la escribe la Edge Function `generar-carnet`*):
 `documentos/carnet` = `{path, generadoAt, vacunas:int}`: último carnet de vacunas generado (`path` en el bucket privado `documentos`). Lo **lee** solo el dueño activo de la mascota (la app muestra "Último carnet: …"); nadie lo escribe desde la app.
 
+Subcolección `vacunasDueno/{vacunaId}` — Cambio 8 (la escribe el **dueño**; modelo `OwnerVaccine` y repositorio `OwnerVaccinesRepository` en el plugin mascotas):
+`{ownerUid, nombre, fechaAplicacion, frecuenciaMeses?, fechaProximaDosis?, notas?, createdAt, updatedAt?}`
+
+- Solo el dueño de la mascota la lee, la crea, la corrige y la borra (las clínicas no la ven en Firestore; sí sale en el carnet PDF del dueño).
+- `nombre` 2–80 sin espacios en los extremos; `fechaAplicacion` no futura; `frecuenciaMeses ∈ 1, 2, 3, 6, 12, 24, 36` o null; con frecuencia, `fechaProximaDosis` (= aplicación + meses, la calcula la app) es posterior a la aplicación; sin frecuencia, no hay próxima dosis; `notas` ≤ 200.
+- Si se repite, su recordatorio es `vacunasProgramadas/dueno_{vacunaId}` (ver abajo), en el mismo lote.
+
 ## `vacunasProgramadas/{recordId}_{n}` — semana 3, para RF-13
 
 `{petId, ownerUid, clinicId, recordId, vacuna, fechaProximaDosis, notificado, createdAt}`: una por cada vacuna `n` del registro que tenga `fechaProximaDosis`. La crea la clínica **en el mismo lote** que el registro y las reglas verifican que coincida con la vacuna `n` de ese registro. Existe porque Firestore no puede buscar por fechas dentro de una lista de objetos (`vacunas[].fechaProximaDosis`). La leen el dueño y la clínica autora; `notificado` lo marca RF-13 desde el servidor.
+
+**Recordatorios del dueño (Cambio 8):** `vacunasProgramadas/dueno_{vacunaId}` = `{petId, ownerUid, origen: 'dueno', vacunaId, vacuna, fechaProximaDosis, notificado, createdAt}`. Lo crea, ajusta o borra el dueño junto con su vacuna; las reglas exigen que coincida con `pets/{petId}/vacunasDueno/{vacunaId}` después del lote (nombre y próxima dosis), `notificado: false` y que la mascota sea suya. El dueño no puede tocar los recordatorios de una clínica. La tarea `recordatorios-diarios` los trata igual que los demás.
 
 Índices: `(ownerUid, fechaProximaDosis)` para el carnet del dueño y `(notificado, fechaProximaDosis)` para los recordatorios.
 

@@ -7,7 +7,8 @@ import '../auth_providers.dart';
 import '../domain/app_user.dart';
 import 'widgets/owner_profile_form.dart';
 
-/// "Editar perfil" del dueño (Cambio 1): nombre completo y teléfono. Las
+/// "Editar perfil" del dueño (Cambio 1): nombre completo, teléfono y ciudad
+/// (Cambio 9). Las
 /// citas ya creadas conservan el nombre que tenían (copia histórica).
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
@@ -32,6 +33,8 @@ class EditProfilePage extends ConsumerWidget {
           initialName: user.nombre ?? '',
           initialPhone: user.telefono ?? '',
           submitLabel: 'Guardar cambios',
+          showCity: true,
+          initialCity: user.ciudad,
           onSaved: () {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Perfil actualizado')),

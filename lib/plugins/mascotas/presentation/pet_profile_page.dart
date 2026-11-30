@@ -8,12 +8,13 @@ import '../mascotas_routes.dart';
 import 'date_label.dart';
 import 'documents_tab.dart';
 import 'medical_history_tab.dart';
+import 'vaccines_tab.dart';
 import 'pets_providers.dart';
 import 'widgets/patient_access_card.dart';
 import 'widgets/pet_avatar.dart';
 
-/// Perfil de una mascota: datos, historial médico (RF-08) y la pestaña
-/// de documentos: placa QR (RF-17) y carnet (RF-18).
+/// Perfil de una mascota: datos, vacunas (Cambio 8), historial médico
+/// (RF-08) y la pestaña de documentos: placa QR (RF-17) y carnet (RF-18).
 class PetProfilePage extends ConsumerWidget {
   const PetProfilePage({super.key, required this.petId, this.initialTab = PetProfileTab.datos});
 
@@ -44,8 +45,13 @@ class PetProfilePage extends ConsumerWidget {
           bottom: loaded == null
               ? null
               : const TabBar(
+                  // Cuatro pestañas: con letra grande se desplazan en vez de
+                  // cortarse (Cambio 3).
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   tabs: [
                     Tab(text: 'Datos'),
+                    Tab(text: 'Vacunas'),
                     Tab(text: 'Historial médico'),
                     Tab(text: 'Documentos'),
                   ],
@@ -55,6 +61,7 @@ class PetProfilePage extends ConsumerWidget {
           AsyncValue(value: final Pet p) => TabBarView(
               children: [
                 _PetDetails(pet: p),
+                VaccinesTab(petId: p.id),
                 MedicalHistoryTab(petId: p.id),
                 DocumentsTab(pet: p),
               ],
@@ -84,6 +91,7 @@ class PetProfilePage extends ConsumerWidget {
 /// Pestañas de la ficha, en orden. `?tab=documentos` en la ruta.
 enum PetProfileTab {
   datos,
+  vacunas,
   historial,
   documentos;
 

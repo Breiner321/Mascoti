@@ -73,6 +73,7 @@ void main() {
       GoRoute(path: '/tienda/producto/:id', builder: (_, s) => Text('producto ${s.pathParameters['id']}')),
       GoRoute(path: '/tienda/carrito', builder: (_, __) => const Text('carrito')),
       GoRoute(path: '/tienda/checkout', builder: (_, __) => const Text('checkout')),
+      GoRoute(path: '/tienda/pedidos', builder: (_, __) => const Text('mis pedidos')),
       GoRoute(path: '/tienda/pedidos/:id/pagar', builder: (_, s) => Text('pagar ${s.pathParameters['id']}')),
     ]);
     await tester.pumpWidget(ProviderScope(
@@ -145,6 +146,22 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => shop.addToCart('ana', pelota, 1, replaceOtherClinic: false)).called(1);
       expect(find.text('Pelota de goma se agregó al carrito'), findsOneWidget);
+    });
+
+    testWidgets('el aviso "se agregó al carrito" se cierra solo y no tapa los siguientes',
+        (tester) async {
+      // Error del APK 1.0.0: un SnackBar con acción ("Ver carrito") no se
+      // cerraba nunca (persist); los avisos siguientes quedaban en cola y
+      // aparecían después en otras pantallas (p. ej. en Principal).
+      when(() => shop.addToCart('ana', any(), 1, replaceOtherClinic: false)).thenAnswer((_) async {});
+      await pump(tester, const StorePage(), overrides: catalog());
+      await tester.tap(find.byTooltip('Agregar Pelota de goma al carrito'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pelota de goma se agregó al carrito'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Pelota de goma se agregó al carrito'), findsNothing);
     });
 
     testWidgets('sin clínicas conocidas pide elegir una', (tester) async {
@@ -337,6 +354,20 @@ void main() {
       await tester.tap(find.text('Intentar de nuevo'));
       await tester.pumpAndSettle();
       expect(find.text('carrito'), findsOneWidget);
+    });
+
+    testWidgets('abierto con "Ver mi pedido" o una notificación: atrás lleva a Mis pedidos',
+        (tester) async {
+      // Error del APK 1.0.0: el pedido se abre con go() y queda solo en la
+      // pila; el botón atrás del sistema no hacía nada útil.
+      await pump(tester, const OrderDetailPage(orderId: 'o1'), overrides: [
+        orderProvider('o1').overrideWith((ref) => Stream.value(order(OrderStatus.pagado))),
+      ]);
+      expect(find.byType(BackButton), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('mis pedidos'), findsOneWidget);
     });
 
     testWidgets('pendiente con pago de prueba: "Ir a pagar"', (tester) async {

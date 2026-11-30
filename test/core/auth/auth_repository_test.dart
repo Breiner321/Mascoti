@@ -9,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mascoti/core/auth/data/auth_repository.dart';
 import 'package:mascoti/core/auth/data/registration_api.dart';
 import 'package:mascoti/core/auth/domain/app_user.dart';
+import 'package:mascoti/core/places/place_address.dart';
 import 'package:mascoti/core/auth/domain/auth_failure.dart';
 import 'package:mascoti/core/auth/domain/registration.dart';
 import 'package:mascoti/core/auth/domain/registration_failure.dart';
@@ -345,6 +346,33 @@ void main() {
       expect(data['nombre'], 'Ana Pérez');
       expect(data['telefono'], '3001234567');
       expect(data['displayName'], 'ana.g');
+    });
+
+    test('updateOwnerProfile guarda y quita la ciudad (Cambio 9)', () async {
+      final user = _MockUser();
+      when(() => user.uid).thenReturn('ana');
+      when(() => auth.currentUser).thenReturn(user);
+      await firestore.doc('users/ana').set({'role': 'dueno'});
+
+      await repository.updateOwnerProfile(
+        nombre: 'Ana Pérez',
+        telefono: '3001234567',
+        updateCity: true,
+        ciudad: const PlaceAddress(direccion: 'Medellín, Antioquia', lat: 6.24, lng: -75.58),
+      );
+      var data = (await firestore.doc('users/ana').get()).data()!;
+      expect(data['ciudad'], {'nombre': 'Medellín, Antioquia', 'lat': 6.24, 'lng': -75.58});
+      expect(AppUser.cityFromMap(data['ciudad'])?.direccion, 'Medellín, Antioquia');
+
+      await repository.updateOwnerProfile(nombre: 'Ana Pérez', telefono: '3001234567');
+      data = (await firestore.doc('users/ana').get()).data()!;
+      expect(data['ciudad'], isNotNull, reason: 'sin updateCity no la toca');
+
+      await repository.updateOwnerProfile(
+          nombre: 'Ana Pérez', telefono: '3001234567', updateCity: true, ciudad: null);
+      data = (await firestore.doc('users/ana').get()).data()!;
+      expect(data.containsKey('ciudad'), isFalse);
+      expect(AppUser.cityFromMap('Medellín'), isNull);
     });
 
     test('sin sesión lanza ProfileUpdateFailure', () async {

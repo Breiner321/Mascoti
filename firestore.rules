@@ -61,7 +61,21 @@ service cloud.firestore {
         && onlyChanges(['lastLoginAt', 'displayName', 'photoURL', 'nombre', 'telefono', 'ciudad', 'direccion', 'onboardingVisto'])
         && request.resource.data.get('onboardingVisto', false) is bool
         && ownerNameValid(request.resource.data)
-        && phoneValid(request.resource.data);
+        && phoneValid(request.resource.data)
+        && cityValid(request.resource.data);
+
+      // Cambio 9: ciudad del dueño {nombre, lat, lng}, opcional (se puede
+      // quitar). El mapa y la tienda la usan sin la ubicación del teléfono.
+      function cityValid(data) {
+        return !('ciudad' in changedKeys())
+          || data.get('ciudad', null) == null
+          || (data.ciudad is map
+              && data.ciudad.keys().hasOnly(['nombre', 'lat', 'lng'])
+              && data.ciudad.nombre is string
+              && data.ciudad.nombre.size() >= 2 && data.ciudad.nombre.size() <= 160
+              && data.ciudad.lat is number && data.ciudad.lat >= -90 && data.ciudad.lat <= 90
+              && data.ciudad.lng is number && data.ciudad.lng >= -180 && data.ciudad.lng <= 180);
+      }
 
       // Cambio 1: nombre completo del dueño (3-60, sin espacios en los
       // extremos). Si cambia, debe quedar válido: no se puede borrar.
@@ -587,6 +601,45 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/pets/$(petId)).data.ownerUid == request.auth.uid;
         allow write: if false;
       }
+
+      // ---------- Vacunas registradas por el dueño (Cambio 8) ----------
+      // Control personal: vacunas que la mascota ya tenía (o que le pusieron
+      // fuera de Mascoti) y cada cuánto se repiten. Solo el dueño de la
+      // mascota las lee y escribe. Si se repiten, el recordatorio va en
+      // vacunasProgramadas/dueno_{vacunaId}, en el mismo lote.
+      match /vacunasDueno/{vacunaId} {
+        function isPetOwner() {
+          return get(/databases/$(database)/documents/pets/$(petId)).data.ownerUid == request.auth.uid;
+        }
+
+        function validOwnerVaccine(data) {
+          return data.keys().hasOnly(['ownerUid', 'nombre', 'fechaAplicacion', 'frecuenciaMeses',
+                                      'fechaProximaDosis', 'notas', 'createdAt', 'updatedAt'])
+            && data.ownerUid == request.auth.uid
+            && data.nombre is string && data.nombre.size() >= 2 && data.nombre.size() <= 80
+            && data.nombre == data.nombre.trim()
+            && data.fechaAplicacion is timestamp && data.fechaAplicacion <= request.time
+            // Con frecuencia hay próxima dosis (posterior a la aplicación); sin ella, no.
+            && (data.get('frecuenciaMeses', null) == null
+                ? data.get('fechaProximaDosis', null) == null
+                : (data.frecuenciaMeses in [1, 2, 3, 6, 12, 24, 36]
+                   && data.get('fechaProximaDosis', null) is timestamp
+                   && data.fechaProximaDosis > data.fechaAplicacion))
+            && optString(data, 'notas', 200);
+        }
+
+        allow read: if isActive() && isPetOwner();
+        allow create: if hasRole('dueno') && isPetOwner()
+          && validOwnerVaccine(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.get('updatedAt', null) == null;
+        allow update: if hasRole('dueno') && isPetOwner()
+          && resource.data.ownerUid == request.auth.uid
+          && validOwnerVaccine(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if hasRole('dueno') && isPetOwner();
+      }
     }
 
     // ---------- Próximas dosis (semana 3, las usa RF-13) ----------
@@ -641,6 +694,38 @@ service cloud.firestore {
         && resource.data.clinicId == userData().clinicId
         && request.time < get(/databases/$(database)/documents/pets/$(resource.data.petId)/medicalRecords/$(resource.data.recordId)).data.createdAt
              + duration.value(24, 'h');
+
+      // Cambio 8: recordatorio de una vacuna registrada por el dueño
+      // (dueno_{vacunaId}). Debe coincidir con pets/{petId}/vacunasDueno/{vacunaId}
+      // después del lote; el dueño lo crea, lo ajusta y lo borra con su vacuna.
+      function ownerVaccinePath(data) {
+        return /databases/$(database)/documents/pets/$(data.petId)/vacunasDueno/$(data.vacunaId);
+      }
+
+      function validOwnerScheduled(data) {
+        return data.keys().hasOnly(['petId', 'ownerUid', 'origen', 'vacunaId', 'vacuna',
+                                    'fechaProximaDosis', 'notificado', 'createdAt'])
+          && data.origen == 'dueno'
+          && data.ownerUid == request.auth.uid
+          && data.petId is string && data.vacunaId is string
+          && scheduledId == 'dueno_' + data.vacunaId
+          && data.notificado == false
+          && data.fechaProximaDosis is timestamp
+          && get(/databases/$(database)/documents/pets/$(data.petId)).data.ownerUid == request.auth.uid
+          && existsAfter(ownerVaccinePath(data))
+          && getAfter(ownerVaccinePath(data)).data.nombre == data.vacuna
+          && getAfter(ownerVaccinePath(data)).data.get('fechaProximaDosis', null) == data.fechaProximaDosis;
+      }
+
+      allow create: if hasRole('dueno') && validOwnerScheduled(request.resource.data);
+      allow update: if hasRole('dueno')
+        && resource.data.get('origen', '') == 'dueno'
+        && resource.data.ownerUid == request.auth.uid
+        && !changedKeys().hasAny(['petId', 'ownerUid', 'vacunaId'])
+        && validOwnerScheduled(request.resource.data);
+      allow delete: if hasRole('dueno')
+        && resource.data.get('origen', '') == 'dueno'
+        && resource.data.ownerUid == request.auth.uid;
     }
 
     // ---------- Citas (RF-14) ----------

@@ -30,6 +30,10 @@ Future<bool> addProductToCart(
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text('${product.nombre} se agregó al carrito'),
+      // Con acción, un SnackBar no se cierra solo (persist) y los avisos
+      // siguientes quedaban en cola, apareciendo en otras pantallas.
+      persist: false,
+      duration: const Duration(seconds: 8),
       action: SnackBarAction(
           label: 'Ver carrito',
           onPressed: () => router.push(TiendaRoutes.cart)),
